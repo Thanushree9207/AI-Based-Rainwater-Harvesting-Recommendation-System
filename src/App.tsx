@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -20,7 +20,7 @@ import { MLPrediction } from './components/MLPrediction';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { PotentialAnalysis } from './components/PotentialAnalysis';
 import { RecommendationSystem } from './components/RecommendationSystem';
-import { trainInBrowserRandomForest, TrainedRandomForest } from './ml/randomForest';
+import { initRandomForestModel } from './ml/randomForest';
 import {
   BuildingRecord,
   DatasetQualityReport,
@@ -48,43 +48,43 @@ const NAV_ITEMS: Array<{
   {
     id: 'overview',
     label: 'Overview Dashboard',
-    subtitle: 'Portfolio KPIs, water-balance summary, and key engineering insights',
+    subtitle: 'Overall rainwater savings, water needs met, and key building insights',
     icon: LayoutDashboard,
   },
   {
     id: 'explorer',
     label: 'Building Explorer',
-    subtitle: 'Search, filter, sort, add, and export campus building records',
+    subtitle: 'Search, filter, sort, add, and download building water records',
     icon: Compass,
   },
   {
     id: 'details',
     label: 'Building Details',
-    subtitle: 'Single-building hydraulic specifications, calculations, and advice',
+    subtitle: 'Rooftop size, tank capacity, water savings, and practical advice for one building',
     icon: Building2,
   },
   {
     id: 'analysis',
     label: 'Potential Analysis',
-    subtitle: 'High/low harvesting rankings, campus benchmarks, and rainfall spread',
+    subtitle: 'Compare highest and lowest rainwater collection across buildings and campuses',
     icon: BarChart3,
   },
   {
     id: 'prediction',
     label: 'ML Prediction',
-    subtitle: 'Random Forest annual rainwater harvesting potential predictor',
+    subtitle: 'Enter your building details to estimate yearly rainwater collection and savings',
     icon: Cpu,
   },
   {
     id: 'recommendations',
     label: 'Recommendation System',
-    subtitle: 'Rule-based engineering interventions and portfolio screening queues',
+    subtitle: 'Practical tank, gutter, water-saving, and roof care recommendations',
     icon: Lightbulb,
   },
   {
     id: 'about',
     label: 'About and Data',
-    subtitle: 'Methodology, dataset specifications, model metrics, and local setup',
+    subtitle: 'How water savings work, dataset summary, and advanced model information',
     icon: BookOpen,
   },
 ];
@@ -123,14 +123,12 @@ export default function App() {
   const [selectedBuildingId, setSelectedBuildingId] = useState<string>('');
   const [predictorSeedInputs, setPredictorSeedInputs] = useState<PredictionInputs | null>(null);
 
-  const [forest, setForest] = useState<TrainedRandomForest | null>(null);
-  const forestRef = useRef<TrainedRandomForest | null>(null);
-
   useEffect(() => {
     let active = true;
     loadBuildingDataset()
       .then(({ records: loaded, quality: q }) => {
         if (!active) return;
+        initRandomForestModel(loaded);
         setBaseRecords(loaded);
         setQuality(q);
         if (loaded.length > 0) {
@@ -155,28 +153,6 @@ export default function App() {
       // Ignore storage quota errors gracefully
     }
   }, [customBuildings]);
-
-  // Keep ML training strictly on the unmodified base dataset records
-  const ensureForestTrained = useCallback((): TrainedRandomForest => {
-    if (forestRef.current) return forestRef.current;
-    const trained = trainInBrowserRandomForest(baseRecords, {
-      nEstimators: 80,
-      maxDepth: 16,
-      minSamplesLeaf: 1,
-      seed: 42,
-    });
-    forestRef.current = trained;
-    setForest(trained);
-    return trained;
-  }, [baseRecords]);
-
-  useEffect(() => {
-    if (baseRecords.length === 0 || forestRef.current) return;
-    const timer = window.setTimeout(() => {
-      ensureForestTrained();
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [baseRecords, ensureForestTrained]);
 
   const records = useMemo(
     () => [...customBuildings, ...baseRecords],
@@ -267,10 +243,10 @@ export default function App() {
         <div className="rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 text-center space-y-2 max-w-sm w-full">
           <Droplets className="h-6 w-6 text-[#0F8B8D] mx-auto" />
           <div className="font-display text-sm font-semibold text-[#17365D]">
-            Loading Building Dataset
+            Loading Building Records
           </div>
           <p className="text-xs text-[#64748B]">
-            Reading building records and verifying dataset integrity...
+            Preparing your rainwater harvesting dashboard...
           </p>
         </div>
       </div>
@@ -302,10 +278,10 @@ export default function App() {
           </div>
           <div className="min-w-0">
             <div className="font-display text-sm font-bold leading-tight text-[#17365D]">
-              RWH Intelligence
+              Rainwater Advisor
             </div>
             <div className="text-[11px] text-[#64748B] truncate">
-              Harvesting &amp; Recommendation
+              Harvesting &amp; Savings Planner
             </div>
           </div>
         </div>
@@ -340,7 +316,7 @@ export default function App() {
         <div className="border-t border-[#E2E8F0] pt-4 space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-              Quick Campus Scope
+              Filter by Campus
             </span>
             {activeFilterCount > 0 && (
               <button
@@ -387,12 +363,12 @@ export default function App() {
 
       {/* Dataset Summary Footer */}
       <div className="mt-6 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11px] text-[#475569] space-y-1">
-        <div className="font-semibold text-[#17365D]">Institutional Dataset</div>
+        <div className="font-semibold text-[#17365D]">Building Portfolio</div>
         <div className="tabular-nums">
-          {formatNumber(records.length)} buildings · {quality.totalMissingCells} missing cells
+          {formatNumber(records.length)} buildings tracked
           {customBuildings.length > 0 && ` · ${customBuildings.length} added`}
         </div>
-        <div className="text-[#64748B]">Annual estimates · Metric units (m², mm, m³)</div>
+        <div className="text-[#64748B]">Supports Litres (L) &amp; Cubic Metres (m³)</div>
       </div>
     </div>
   );
@@ -501,8 +477,6 @@ export default function App() {
               selectedBuildingId={selectedBuildingId}
               onSelectBuilding={setSelectedBuildingId}
               summary={fullSummary}
-              forest={forest}
-              ensureForestTrained={ensureForestTrained}
               onSendToPredictor={handleSendToPredictor}
             />
           )}
@@ -517,8 +491,6 @@ export default function App() {
 
           {section === 'prediction' && (
             <MLPrediction
-              forest={forest}
-              ensureForestTrained={ensureForestTrained}
               summary={fullSummary}
               initialInputs={predictorSeedInputs}
               campuses={campusOptions}
@@ -533,8 +505,6 @@ export default function App() {
             <RecommendationSystem
               records={filteredRecords}
               summary={fullSummary}
-              forest={forest}
-              ensureForestTrained={ensureForestTrained}
               onInspectBuilding={handleInspectBuilding}
             />
           )}
@@ -549,8 +519,6 @@ export default function App() {
         campuses={campusOptions}
         buildingTypes={typeOptions}
         campusZones={zoneOptions}
-        forest={forest}
-        ensureForestTrained={ensureForestTrained}
         summary={fullSummary}
         onAddBuilding={handleAddCustomBuilding}
         onInspectBuilding={handleInspectBuilding}

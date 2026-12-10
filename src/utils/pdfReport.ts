@@ -1,11 +1,13 @@
 import { jsPDF } from 'jspdf';
-import { BuildingRecord, PredictionResult, RecommendationItem } from '../types/rwh';
+import { formatVolume } from '../services/waterBalance';
+import { BuildingRecord, PredictionResult, RecommendationItem, VolumeUnit } from '../types/rwh';
 import { formatNumber } from './dataLoader';
 
 export function exportBuildingPdfReport(
   building: BuildingRecord,
-  prediction: PredictionResult,
-  recommendations: RecommendationItem[]
+  livePrediction: PredictionResult | null,
+  recommendations: RecommendationItem[],
+  unit: VolumeUnit = 'litres'
 ): void {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -21,7 +23,7 @@ export function exportBuildingPdfReport(
     }
   };
 
-  // Top Header Banner (Navy -> Blue engineering header)
+  // Top Header Banner (Blue engineering header)
   doc.setFillColor(23, 54, 93); // #17365D
   doc.rect(0, 0, pageWidth, 84, 'F');
   doc.setFillColor(29, 78, 216); // #1D4ED8
@@ -36,7 +38,7 @@ export function exportBuildingPdfReport(
   doc.setFontSize(10);
   doc.setTextColor(219, 234, 254);
   doc.text(
-    `Building Technical Assessment Report  |  ${building.building_id} — ${building.building_name}`,
+    `Building Rainwater Assessment Report  |  ${building.building_id} - ${building.building_name}`,
     margin,
     54
   );
@@ -52,7 +54,7 @@ export function exportBuildingPdfReport(
   doc.setTextColor(23, 54, 93);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('1. Building Profile & Catchment Parameters', margin, y);
+  doc.text('1. Building Profile & Rooftop Details', margin, y);
   y += 8;
   doc.setDrawColor(203, 213, 225);
   doc.line(margin, y, pageWidth - margin, y);
@@ -65,26 +67,26 @@ export function exportBuildingPdfReport(
     [
       'Occupancy',
       `${formatNumber(building.occupancy_persons)} persons`,
-      'Daily Non-Potable Demand',
-      `${building.daily_nonpotable_demand_m3.toFixed(2)} m³/day`,
+      'Daily Water Need',
+      `${formatVolume(building.daily_nonpotable_demand_m3, unit, 2)}/day`,
     ],
     [
-      'Roof Area',
+      'Size of Rooftop',
       `${formatNumber(building.roof_area_m2, 1)} m²`,
-      'Annual Rainfall',
+      'Average Yearly Rain',
       `${formatNumber(building.annual_rainfall_mm, 1)} mm/yr`,
     ],
     [
-      'Runoff Coefficient',
+      'Roof Runoff Factor',
       building.runoff_coefficient.toFixed(3),
       'Collection Efficiency',
-      building.collection_efficiency.toFixed(3),
+      `${(building.collection_efficiency * 100).toFixed(1)}%`,
     ],
     [
-      'Storage Tank Capacity',
-      `${formatNumber(building.storage_capacity_m3, 1)} m³`,
-      'Annual Turnover Limit (12x)',
-      `${formatNumber(building.storage_capacity_m3 * 12, 1)} m³/yr`,
+      'Available Tank Size',
+      formatVolume(building.storage_capacity_m3, unit, 1),
+      'Yearly Tank Limit (12x)',
+      `${formatVolume(building.storage_capacity_m3 * 12, unit, 1)}/yr`,
     ],
   ];
 
@@ -103,83 +105,85 @@ export function exportBuildingPdfReport(
     doc.text(`${k2}:`, margin + contentWidth * 0.52, y);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text(v2, margin + contentWidth * 0.52 + 126, y);
+    doc.text(v2, margin + contentWidth * 0.52 + 118, y);
     y += 17;
   }
 
   y += 10;
 
-  // Section 2: ML Model Prediction & Water-Balance Summary
-  ensureSpace(150);
+  // Section 2: Rainwater Collection & Water-Balance Summary
+  ensureSpace(155);
   doc.setTextColor(23, 54, 93);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('2. Random Forest Model Prediction & Water-Balance Summary', margin, y);
+  doc.text('2. Yearly Rainwater Potential & Water-Needs Summary', margin, y);
   y += 8;
   doc.setDrawColor(203, 213, 225);
   doc.line(margin, y, pageWidth - margin, y);
   y += 16;
 
+  const harvestM3 = livePrediction
+    ? livePrediction.balance.predictedHarvestM3
+    : building.estimated_annual_harvest_m3;
+  const usableM3 = livePrediction
+    ? livePrediction.balance.usableSupplyM3
+    : building.usable_annual_supply_m3;
+  const demandM3 = livePrediction
+    ? livePrediction.balance.annualDemandM3
+    : building.estimated_annual_demand_m3;
+  const gapM3 = livePrediction
+    ? livePrediction.balance.waterDemandGapM3
+    : building.water_demand_gap_m3;
+  const coveragePct = livePrediction
+    ? livePrediction.balance.demandCoveragePct
+    : building.demand_coverage_pct;
+
   // Highlighted blue prediction summary box
   doc.setFillColor(239, 246, 255); // #EFF6FF
   doc.setDrawColor(147, 197, 253); // #93C5FD
-  doc.roundedRect(margin, y, contentWidth, 66, 6, 6, 'FD');
+  doc.roundedRect(margin, y, contentWidth, 68, 6, 6, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(29, 78, 216);
-  doc.text('RANDOM FOREST PREDICTED HARVEST', margin + 14, y + 18);
-  doc.text('DATASET FORMULA HARVEST', margin + contentWidth * 0.36, y + 18);
-  doc.text('USABLE ANNUAL SUPPLY', margin + contentWidth * 0.7, y + 18);
+  doc.text('RAINWATER COLLECTED / YEAR', margin + 14, y + 18);
+  doc.text('WATER AVAILABLE FOR USE', margin + contentWidth * 0.37, y + 18);
+  doc.text('WATER NEEDS MET', margin + contentWidth * 0.72, y + 18);
 
-  doc.setFontSize(14);
+  doc.setFontSize(13.5);
   doc.setTextColor(23, 54, 93);
-  doc.text(`${formatNumber(prediction.predictedAnnualHarvestM3, 2)} m³/yr`, margin + 14, y + 40);
-  doc.text(
-    `${formatNumber(building.estimated_annual_harvest_m3, 2)} m³/yr`,
-    margin + contentWidth * 0.36,
-    y + 40
-  );
-  doc.text(
-    `${formatNumber(building.usable_annual_supply_m3, 2)} m³/yr`,
-    margin + contentWidth * 0.7,
-    y + 40
-  );
+  doc.text(`${formatVolume(harvestM3, unit, 1)}/yr`, margin + 14, y + 40);
+  doc.text(`${formatVolume(usableM3, unit, 1)}/yr`, margin + contentWidth * 0.37, y + 40);
+  doc.text(`${coveragePct.toFixed(1)}%`, margin + contentWidth * 0.72, y + 40);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
-  doc.text(
-    `Ensemble SD: ±${formatNumber(prediction.treeStdDevM3, 1)} m³/yr  |  Delta vs. formula: ${
-      prediction.differenceM3 >= 0 ? '+' : ''
-    }${formatNumber(prediction.differenceM3, 2)} m³/yr`,
-    margin + 14,
-    y + 56
-  );
+  const sourceNote = livePrediction
+    ? `Live trained model prediction (${livePrediction.modelName} from ${livePrediction.artifactFile})`
+    : `Dataset water-balance estimate · Additional water required: ${formatVolume(gapM3, unit, 1)}/yr`;
+  doc.text(sourceNote, margin + 14, y + 57);
 
   y += 84;
 
   const balanceRows: Array<[string, string]> = [
     [
-      'Estimated Annual Harvesting Potential',
-      `${formatNumber(building.roof_area_m2, 1)} × ${formatNumber(building.annual_rainfall_mm, 1)} × ${building.runoff_coefficient.toFixed(3)} × ${building.collection_efficiency.toFixed(3)} ÷ 1,000 = ${formatNumber(building.estimated_annual_harvest_m3, 2)} m³/year`,
+      'Rainwater you could collect per year',
+      `${formatVolume(harvestM3, unit, 2)} (${formatNumber(harvestM3, 2)} m³/year)`,
     ],
     [
-      'Estimated Annual Non-Potable Demand',
-      `${building.daily_nonpotable_demand_m3.toFixed(3)} m³/day × 365 = ${formatNumber(building.estimated_annual_demand_m3, 2)} m³/year`,
+      'Yearly non-drinking water requirement',
+      `${formatVolume(demandM3, unit, 2)} (${formatNumber(demandM3, 2)} m³/year)`,
     ],
     [
-      'Usable Annual Supply (12x Turnover)',
-      `min(${formatNumber(building.estimated_annual_harvest_m3, 2)}, ${formatNumber(building.storage_capacity_m3, 2)} × 12) = ${formatNumber(building.usable_annual_supply_m3, 2)} m³/year`,
+      'Water available for use (simplified 12x tank turnover estimate)',
+      `${formatVolume(usableM3, unit, 2)} (${formatNumber(usableM3, 2)} m³/year)`,
     ],
     [
-      'Water-Demand Gap',
-      `max(${formatNumber(building.estimated_annual_demand_m3, 2)} - ${formatNumber(building.usable_annual_supply_m3, 2)}, 0) = ${formatNumber(building.water_demand_gap_m3, 2)} m³/year`,
+      'Additional water required from other sources',
+      `${formatVolume(gapM3, unit, 2)} (${formatNumber(gapM3, 2)} m³/year)`,
     ],
-    [
-      'Demand Coverage Percentage',
-      `${formatNumber(building.usable_annual_supply_m3, 2)} ÷ ${formatNumber(building.estimated_annual_demand_m3, 2)} × 100 = ${building.demand_coverage_pct.toFixed(2)}%`,
-    ],
+    ['Percentage of water needs met', `${coveragePct.toFixed(2)}%`],
   ];
 
   for (const [label, eq] of balanceRows) {
@@ -198,21 +202,23 @@ export function exportBuildingPdfReport(
 
   y += 8;
 
-  // Section 3: Engineering Recommendations Summary
+  // Section 3: Practical Recommendations Summary
   ensureSpace(60);
   doc.setTextColor(23, 54, 93);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('3. Engineering Recommendation Summary', margin, y);
+  doc.text('3. Practical Recommendations', margin, y);
   y += 8;
   doc.setDrawColor(203, 213, 225);
   doc.line(margin, y, pageWidth - margin, y);
   y += 16;
 
   recommendations.forEach((rec, index) => {
-    const rationaleLines = doc.splitTextToSize(rec.rationale, contentWidth - 14);
-    const actionLines = doc.splitTextToSize(`Recommended Action: ${rec.action}`, contentWidth - 14);
-    const blockHeight = 20 + rationaleLines.length * 12 + actionLines.length * 12 + 12;
+    const problemLines = doc.splitTextToSize(`What is happening: ${rec.problem}`, contentWidth - 14);
+    const whyLines = doc.splitTextToSize(`Why it matters: ${rec.whyItMatters}`, contentWidth - 14);
+    const actionLines = doc.splitTextToSize(`Action you can take: ${rec.action}`, contentWidth - 14);
+    const blockHeight =
+      20 + (problemLines.length + whyLines.length + actionLines.length) * 12 + 16;
     ensureSpace(blockHeight);
 
     doc.setFont('helvetica', 'bold');
@@ -223,20 +229,24 @@ export function exportBuildingPdfReport(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(29, 78, 216);
-    doc.text(`[${rec.priority} Priority · ${rec.category}]`, pageWidth - margin, y, { align: 'right' });
+    doc.text(`[${rec.priority} Priority]`, pageWidth - margin, y, { align: 'right' });
     y += 14;
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
+    doc.setFontSize(8.8);
     doc.setTextColor(51, 65, 85);
-    doc.text(rationaleLines, margin + 10, y);
-    y += rationaleLines.length * 12 + 3;
+    doc.text(problemLines, margin + 10, y);
+    y += problemLines.length * 12 + 2;
+
+    doc.setTextColor(71, 85, 105);
+    doc.text(whyLines, margin + 10, y);
+    y += whyLines.length * 12 + 2;
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 118, 110);
     doc.text(actionLines, margin + 10, y);
-    y += actionLines.length * 12 + 10;
+    y += actionLines.length * 12 + 12;
   });
 
   // Page numbers in footer

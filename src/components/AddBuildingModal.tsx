@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Cpu, Plus, X } from 'lucide-react';
-import { predictWithRandomForest, TrainedRandomForest, validatePredictionInputs } from '../ml/randomForest';
-import { BuildingRecord, PortfolioSummary, PredictionInputs, PredictionResult } from '../types/rwh';
-import { formatNumber } from '../utils/dataLoader';
+import { AlertCircle, CheckCircle2, Droplets, Loader2, Plus, X } from 'lucide-react';
+import { PredictionApiError, requestMlPrediction } from '../services/predictionApi';
+import {
+  calculateWaterBalance,
+  formatVolume,
+  litresToM3,
+  validateGuidedPredictionInputs,
+} from '../services/waterBalance';
+import { BuildingRecord, PortfolioSummary, PredictionResult } from '../types/rwh';
 import { generateBuildingRecommendations } from '../utils/recommendations';
 
 interface AddBuildingModalProps {
@@ -11,19 +16,10 @@ interface AddBuildingModalProps {
   campuses: string[];
   buildingTypes: string[];
   campusZones: string[];
-  forest: TrainedRandomForest | null;
-  ensureForestTrained: () => TrainedRandomForest;
   summary: PortfolioSummary;
   onAddBuilding: (record: BuildingRecord) => void;
   onInspectBuilding: (buildingId: string) => void;
 }
-
-const ROOF_MATERIALS: Array<{ label: string; coeff: number }> = [
-  { label: 'Concrete / RCC Roof (0.85)', coeff: 0.85 },
-  { label: 'Metal / GI Sheet Roof (0.90)', coeff: 0.9 },
-  { label: 'Clay / Ceramic Tile Roof (0.80)', coeff: 0.8 },
-  { label: 'Paved / Asphalt Terrace (0.75)', coeff: 0.75 },
-];
 
 export function AddBuildingModal({
   isOpen,
@@ -31,8 +27,6 @@ export function AddBuildingModal({
   campuses,
   buildingTypes,
   campusZones,
-  forest,
-  ensureForestTrained,
   summary,
   onAddBuilding,
   onInspectBuilding,
@@ -45,16 +39,16 @@ export function AddBuildingModal({
   const [roofCondition, setRoofCondition] = useState<'Good' | 'Fair' | 'Needs Maintenance'>('Good');
   const [occupancy, setOccupancy] = useState<number>(350);
 
-  const [inputs, setInputs] = useState<PredictionInputs>({
-    roof_area_m2: 1400,
-    annual_rainfall_mm: 1050,
-    runoff_coefficient: 0.85,
-    collection_efficiency: 0.88,
-    storage_capacity_m3: 80,
-    daily_nonpotable_demand_m3: 10,
-  });
+  const [roofAreaM2, setRoofAreaM2] = useState<number>(1400);
+  const [annualRainfallMm, setAnnualRainfallMm] = useState<number>(1050);
+  const [storageCapacityLitres, setStorageCapacityLitres] = useState<number>(80000);
+  const [dailyDemandLitres, setDailyDemandLitres] = useState<number>(10000);
+  const [runoffCoefficient, setRunoffCoefficient] = useState<number>(0.85);
+  const [collectionEfficiency, setCollectionEfficiency] = useState<number>(0.88);
 
   const [errors, setErrors] = useState<string[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isPredicting, setIsPredicting] = useState<boolean>(false);
   const [previewResult, setPreviewResult] = useState<PredictionResult | null>(null);
   const [savedBuildingId, setSavedBuildingId] = useState<string | null>(null);
 
@@ -62,31 +56,34 @@ export function AddBuildingModal({
     if (!previewResult) return [];
     return generateBuildingRecommendations(
       {
-        roof_area_m2: inputs.roof_area_m2,
-        annual_rainfall_mm: inputs.annual_rainfall_mm,
-        runoff_coefficient: inputs.runoff_coefficient,
-        collection_efficiency: inputs.collection_efficiency,
-        storage_capacity_m3: inputs.storage_capacity_m3,
-        predicted_harvest_m3: previewResult.predictedAnnualHarvestM3,
-        annual_demand_m3: previewResult.estimatedAnnualDemandM3,
+        roof_area_m2: previewResult.inputsM3.roof_area_m2,
+        annual_rainfall_mm: previewResult.inputsM3.annual_rainfall_mm,
+        runoff_coefficient: previewResult.inputsM3.runoff_coefficient,
+        collection_efficiency: previewResult.inputsM3.collection_efficiency,
+        storage_capacity_m3: previewResult.inputsM3.storage_capacity_m3,
+        predicted_harvest_m3: previewResult.balance.predictedHarvestM3,
+        annual_demand_m3: previewResult.balance.annualDemandM3,
         roof_condition: roofCondition,
       },
-      summary
+      summary,
+      'litres'
     );
-  }, [previewResult, inputs, roofCondition, summary]);
+  }, [previewResult, roofCondition, summary]);
 
   if (!isOpen) return null;
 
-  const updateNum = (field: keyof PredictionInputs, raw: string) => {
-    setInputs((prev) => ({
-      ...prev,
-      [field]: raw === '' ? Number.NaN : Number(raw),
-    }));
-    setSavedBuildingId(null);
-  };
-
   const validateAll = (): string[] => {
-    const errs = validatePredictionInputs(inputs);
+    const errs = validateGuidedPredictionInputs({
+      buildingName,
+      buildingType,
+      roofAreaM2,
+      annualRainfallMm,
+      storageCapacityLitres,
+      dailyDemandLitres,
+      runoffCoefficient,
+      collectionEfficiency,
+      roofCondition,
+    });
     if (!buildingName.trim()) {
       errs.unshift('Please enter a building name.');
     }
@@ -96,41 +93,74 @@ export function AddBuildingModal({
     if (!Number.isFinite(occupancy) || occupancy < 1 || occupancy > 50000) {
       errs.push('Occupancy must be between 1 and 50,000 persons.');
     }
-    if (!Number.isFinite(inputs.daily_nonpotable_demand_m3 ?? 0) || (inputs.daily_nonpotable_demand_m3 ?? 0) <= 0) {
-      errs.push('Daily non-potable demand must be greater than 0 m³/day.');
-    }
     return errs;
   };
 
-  const handlePredict = (e: React.FormEvent) => {
-    e.preventDefault();
+  const runBackendPrediction = async (): Promise<PredictionResult | null> => {
+    setApiError(null);
     const errs = validateAll();
     setErrors(errs);
     if (errs.length > 0) {
       setPreviewResult(null);
-      return;
+      return null;
     }
-    const trained = forest ?? ensureForestTrained();
-    const res = predictWithRandomForest(trained, inputs);
-    setPreviewResult(res);
-    setSavedBuildingId(null);
+
+    const storageM3 = litresToM3(storageCapacityLitres);
+    const dailyDemandM3 = litresToM3(dailyDemandLitres);
+    setIsPredicting(true);
+    try {
+      const response = await requestMlPrediction({
+        roof_area_m2: roofAreaM2,
+        annual_rainfall_mm: annualRainfallMm,
+        runoff_coefficient: runoffCoefficient,
+        collection_efficiency: collectionEfficiency,
+        storage_capacity_m3: storageM3,
+      });
+
+      const balance = calculateWaterBalance({
+        predictedHarvestM3: response.predicted_annual_harvest_m3,
+        storageCapacityM3: storageM3,
+        dailyDemandM3,
+      });
+
+      const next: PredictionResult = {
+        balance,
+        modelName: response.model_name,
+        artifactFile: response.artifact_file,
+        featuresUsed: response.features_used,
+        inputsM3: {
+          roof_area_m2: roofAreaM2,
+          annual_rainfall_mm: annualRainfallMm,
+          runoff_coefficient: runoffCoefficient,
+          collection_efficiency: collectionEfficiency,
+          storage_capacity_m3: storageM3,
+          daily_nonpotable_demand_m3: dailyDemandM3,
+        },
+      };
+      setPreviewResult(next);
+      return next;
+    } catch (err) {
+      setPreviewResult(null);
+      setApiError(
+        err instanceof PredictionApiError
+          ? err.message
+          : 'Trained prediction model is not connected.'
+      );
+      return null;
+    } finally {
+      setIsPredicting(false);
+    }
   };
 
-  const handleSaveToPortfolio = () => {
-    const errs = validateAll();
-    setErrors(errs);
-    if (errs.length > 0) return;
+  const handlePredictSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavedBuildingId(null);
+    await runBackendPrediction();
+  };
 
-    const trained = forest ?? ensureForestTrained();
-    const res = previewResult ?? predictWithRandomForest(trained, inputs);
-    setPreviewResult(res);
-
-    const dailyDemand = inputs.daily_nonpotable_demand_m3 ?? 0;
-    const annualDemand = dailyDemand * 365;
-    const predictedHarvest = Number(res.predictedAnnualHarvestM3.toFixed(2));
-    const usableSupply = Number(Math.min(predictedHarvest, inputs.storage_capacity_m3 * 12).toFixed(2));
-    const gap = Number(Math.max(annualDemand - usableSupply, 0).toFixed(2));
-    const coveragePct = annualDemand > 0 ? Number(((usableSupply / annualDemand) * 100).toFixed(2)) : 0;
+  const handleSaveToPortfolio = async () => {
+    const computed = previewResult ?? (await runBackendPrediction());
+    if (!computed) return;
 
     const id = `USR-${String(Date.now()).slice(-5)}`;
     const resolvedCampus = campusName === '__custom__' ? customCampus.trim() : campusName;
@@ -141,19 +171,19 @@ export function AddBuildingModal({
       building_type: buildingType,
       campus_name: resolvedCampus,
       campus_zone: campusZone,
-      roof_area_m2: Number(inputs.roof_area_m2.toFixed(2)),
-      annual_rainfall_mm: Number(inputs.annual_rainfall_mm.toFixed(1)),
-      runoff_coefficient: Number(inputs.runoff_coefficient.toFixed(3)),
-      collection_efficiency: Number(inputs.collection_efficiency.toFixed(3)),
-      storage_capacity_m3: Number(inputs.storage_capacity_m3.toFixed(2)),
+      roof_area_m2: Number(computed.inputsM3.roof_area_m2.toFixed(2)),
+      annual_rainfall_mm: Number(computed.inputsM3.annual_rainfall_mm.toFixed(1)),
+      runoff_coefficient: Number(computed.inputsM3.runoff_coefficient.toFixed(3)),
+      collection_efficiency: Number(computed.inputsM3.collection_efficiency.toFixed(3)),
+      storage_capacity_m3: Number(computed.inputsM3.storage_capacity_m3.toFixed(3)),
       occupancy_persons: Math.round(occupancy),
-      daily_nonpotable_demand_m3: Number(dailyDemand.toFixed(3)),
+      daily_nonpotable_demand_m3: Number(computed.inputsM3.daily_nonpotable_demand_m3.toFixed(3)),
       roof_condition: roofCondition,
-      estimated_annual_harvest_m3: predictedHarvest,
-      estimated_annual_demand_m3: Number(annualDemand.toFixed(2)),
-      usable_annual_supply_m3: usableSupply,
-      water_demand_gap_m3: gap,
-      demand_coverage_pct: coveragePct,
+      estimated_annual_harvest_m3: Number(computed.balance.predictedHarvestM3.toFixed(2)),
+      estimated_annual_demand_m3: Number(computed.balance.annualDemandM3.toFixed(2)),
+      usable_annual_supply_m3: Number(computed.balance.usableSupplyM3.toFixed(2)),
+      water_demand_gap_m3: Number(computed.balance.waterDemandGapM3.toFixed(2)),
+      demand_coverage_pct: Number(computed.balance.demandCoveragePct.toFixed(2)),
     };
 
     onAddBuilding(newRecord);
@@ -163,16 +193,15 @@ export function AddBuildingModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 overflow-y-auto">
       <div className="my-8 w-full max-w-3xl rounded-2xl border border-[#CBD5E1] bg-white shadow-xl overflow-hidden">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-[#17365D] to-[#1D4ED8] px-6 py-4 text-white">
+        <div className="flex items-center justify-between bg-gradient-to-r from-[#17365D] to-[#0F8B8D] px-6 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <Cpu className="h-5 w-5 text-[#93C5FD]" />
+            <Droplets className="h-5 w-5 text-[#A5F3FC]" />
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold">
-                Add Building Parameters &amp; Run ML Prediction
+                Add Your Building &amp; Calculate Rainwater Potential
               </h2>
-              <p className="text-xs text-[#DBEAFE]">
-                Enter your building specifications to predict annual harvest using the Random Forest model
+              <p className="text-xs text-[#E0F2FE]">
+                Powered by the trained Random Forest regression model
               </p>
             </div>
           </div>
@@ -186,183 +215,160 @@ export function AddBuildingModal({
           </button>
         </div>
 
-        <form onSubmit={handlePredict} className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-          {/* Building Identity */}
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#17365D] mb-3">
-              1. Building Profile
+        <form onSubmit={handlePredictSubmit} className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#334155]">Building name *</label>
+              <input
+                type="text"
+                value={buildingName}
+                onChange={(e) => {
+                  setBuildingName(e.target.value);
+                  setSavedBuildingId(null);
+                }}
+                placeholder="e.g., New Library Wing"
+                className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
+              />
             </div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label className="block text-xs font-semibold text-[#334155]">Building Name *</label>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#334155]">Campus</label>
+              <select
+                value={campusName}
+                onChange={(e) => setCampusName(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
+              >
+                {campuses.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+                <option value="__custom__">+ Enter Custom Campus</option>
+              </select>
+            </div>
+
+            {campusName === '__custom__' && (
+              <div>
+                <label className="block text-xs font-semibold text-[#334155]">Custom campus name *</label>
                 <input
                   type="text"
-                  value={buildingName}
-                  onChange={(e) => {
-                    setBuildingName(e.target.value);
-                    setSavedBuildingId(null);
-                  }}
-                  placeholder="e.g., New Engineering Block"
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+                  value={customCampus}
+                  onChange={(e) => setCustomCampus(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
                 />
               </div>
+            )}
 
-              <div>
-                <label className="block text-xs font-semibold text-[#334155]">Campus</label>
-                <select
-                  value={campusName}
-                  onChange={(e) => setCampusName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                >
-                  {campuses.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                  <option value="__custom__">+ Enter Custom Campus</option>
-                </select>
-              </div>
-
-              {campusName === '__custom__' && (
-                <div>
-                  <label className="block text-xs font-semibold text-[#334155]">Custom Campus Name *</label>
-                  <input
-                    type="text"
-                    value={customCampus}
-                    onChange={(e) => setCustomCampus(e.target.value)}
-                    placeholder="Enter campus name"
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-[#334155]">Building Type</label>
-                <select
-                  value={buildingType}
-                  onChange={(e) => setBuildingType(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                >
-                  {buildingTypes.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#334155]">Campus Zone</label>
-                <select
-                  value={campusZone}
-                  onChange={(e) => setCampusZone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                >
-                  {campusZones.map((z) => (
-                    <option key={z} value={z}>
-                      {z}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#334155]">Roof Condition</label>
-                <select
-                  value={roofCondition}
-                  onChange={(e) => setRoofCondition(e.target.value as 'Good' | 'Fair' | 'Needs Maintenance')}
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                >
-                  <option value="Good">Good</option>
-                  <option value="Fair">Fair</option>
-                  <option value="Needs Maintenance">Needs Maintenance</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#334155]">Occupancy (persons)</label>
-                <input
-                  type="number"
-                  min={1}
-                  step={10}
-                  value={Number.isFinite(occupancy) ? occupancy : ''}
-                  onChange={(e) => setOccupancy(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-mono text-xs tabular-nums text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Catchment & Hydraulic Parameters */}
-          <div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#17365D]">
-                2. Catchment &amp; ML Model Input Parameters
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#334155]">Building type</label>
               <select
-                aria-label="Apply roof material runoff preset"
-                defaultValue=""
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  updateNum('runoff_coefficient', e.target.value);
-                }}
-                className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-medium text-[#1E40AF] focus:outline-none"
+                value={buildingType}
+                onChange={(e) => setBuildingType(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
               >
-                <option value="">Roof Material Preset (optional)</option>
-                {ROOF_MATERIALS.map((m) => (
-                  <option key={m.label} value={m.coeff}>
-                    {m.label}
+                {buildingTypes.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              <ModalNumInput
-                label="Roof Area (m²)"
-                value={inputs.roof_area_m2}
-                step="10"
-                onChange={(v) => updateNum('roof_area_m2', v)}
-              />
-              <ModalNumInput
-                label="Annual Rainfall (mm)"
-                value={inputs.annual_rainfall_mm}
-                step="10"
-                onChange={(v) => updateNum('annual_rainfall_mm', v)}
-              />
-              <ModalNumInput
-                label="Runoff Coefficient (0.05–1.0)"
-                value={inputs.runoff_coefficient}
-                step="0.01"
-                onChange={(v) => updateNum('runoff_coefficient', v)}
-              />
-              <ModalNumInput
-                label="Collection Efficiency (0.05–1.0)"
-                value={inputs.collection_efficiency}
-                step="0.01"
-                onChange={(v) => updateNum('collection_efficiency', v)}
-              />
-              <ModalNumInput
-                label="Storage Capacity (m³)"
-                value={inputs.storage_capacity_m3}
-                step="5"
-                onChange={(v) => updateNum('storage_capacity_m3', v)}
-              />
-              <ModalNumInput
-                label="Daily Non-Potable Demand (m³/day)"
-                value={inputs.daily_nonpotable_demand_m3 ?? 0}
-                step="0.5"
-                onChange={(v) => updateNum('daily_nonpotable_demand_m3', v)}
-              />
+            <div>
+              <label className="block text-xs font-semibold text-[#334155]">Campus zone</label>
+              <select
+                value={campusZone}
+                onChange={(e) => setCampusZone(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
+              >
+                {campusZones.map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#334155]">Roof condition</label>
+              <select
+                value={roofCondition}
+                onChange={(e) =>
+                  setRoofCondition(e.target.value as 'Good' | 'Fair' | 'Needs Maintenance')
+                }
+                className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
+              >
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+                <option value="Needs Maintenance">Needs Maintenance</option>
+              </select>
+            </div>
+
+            <ModalNumInput
+              label="Occupancy (people)"
+              value={occupancy}
+              step="10"
+              onChange={(v) => setOccupancy(v)}
+            />
+            <ModalNumInput
+              label="Size of your rooftop (m²)"
+              value={roofAreaM2}
+              step="10"
+              onChange={(v) => {
+                setRoofAreaM2(v);
+                setPreviewResult(null);
+              }}
+            />
+            <ModalNumInput
+              label="Average yearly rainfall (mm)"
+              value={annualRainfallMm}
+              step="10"
+              onChange={(v) => {
+                setAnnualRainfallMm(v);
+                setPreviewResult(null);
+              }}
+            />
+            <ModalNumInput
+              label="Available tank capacity (litres)"
+              value={storageCapacityLitres}
+              step="1000"
+              onChange={(v) => {
+                setStorageCapacityLitres(v);
+                setPreviewResult(null);
+              }}
+            />
+            <ModalNumInput
+              label="Daily water requirement (litres/day)"
+              value={dailyDemandLitres}
+              step="500"
+              onChange={(v) => {
+                setDailyDemandLitres(v);
+                setPreviewResult(null);
+              }}
+            />
+            <ModalNumInput
+              label="Roof water runoff factor (0.01–1.0)"
+              value={runoffCoefficient}
+              step="0.01"
+              onChange={(v) => {
+                setRunoffCoefficient(v);
+                setPreviewResult(null);
+              }}
+            />
+            <ModalNumInput
+              label="Water collection efficiency (0.01–1.0)"
+              value={collectionEfficiency}
+              step="0.01"
+              onChange={(v) => {
+                setCollectionEfficiency(v);
+                setPreviewResult(null);
+              }}
+            />
           </div>
 
           {errors.length > 0 && (
-            <div className="rounded-lg border border-[#C56B43]/40 bg-[#C56B43]/10 p-3 text-xs text-[#8C3F1E] space-y-1">
-              <div className="flex items-center gap-1.5 font-semibold">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                Please fix the following before running prediction:
-              </div>
+            <div className="rounded-lg border border-[#C56B43]/40 bg-[#FFF7ED] p-3 text-xs text-[#9A3412] space-y-1">
+              <div className="font-semibold">Please fix the following:</div>
               <ul className="list-disc pl-5 space-y-0.5">
                 {errors.map((err) => (
                   <li key={err}>{err}</li>
@@ -371,7 +377,13 @@ export function AddBuildingModal({
             </div>
           )}
 
-          {/* Action Buttons */}
+          {apiError && (
+            <div className="rounded-lg border border-[#C56B43]/50 bg-[#FFF7ED] p-3 text-xs text-[#7C2D12] flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 text-[#C56B43] shrink-0 mt-0.5" />
+              <span>{apiError}</span>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
             <button
               type="button"
@@ -382,67 +394,58 @@ export function AddBuildingModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E4474] cursor-pointer"
+              disabled={isPredicting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E4474] disabled:opacity-60 cursor-pointer"
             >
-              <Cpu className="h-3.5 w-3.5" />
-              Get ML Prediction
+              {isPredicting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Calculate Rainwater Potential
             </button>
             <button
               type="button"
+              disabled={isPredicting}
               onClick={handleSaveToPortfolio}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Predict &amp; Add to Explorer
+              Calculate &amp; Save to Explorer
             </button>
           </div>
 
-          {/* Live Prediction Preview */}
           {previewResult && (
             <div className="rounded-xl border border-[#93C5FD] bg-[#EFF6FF] p-4 space-y-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#1D4ED8]">
-                    Random Forest Prediction Result
-                  </div>
-                  <div className="mt-1 font-display text-2xl font-bold tabular-nums text-[#17365D]">
-                    {formatNumber(previewResult.predictedAnnualHarvestM3, 2)} m³/year
+                  <div className="text-[#475569]">Rainwater you could collect/yr</div>
+                  <div className="mt-0.5 font-display text-lg font-bold tabular-nums text-[#1D4ED8]">
+                    {formatVolume(previewResult.balance.predictedHarvestM3, 'litres')}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <div className="text-[#475569]">Usable Supply</div>
-                    <div className="font-mono font-semibold tabular-nums text-[#17365D]">
-                      {formatNumber(previewResult.usableAnnualSupplyM3, 1)} m³
-                    </div>
+                <div>
+                  <div className="text-[#475569]">Water available for use/yr</div>
+                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#0F8B8D]">
+                    {formatVolume(previewResult.balance.usableSupplyM3, 'litres')}
                   </div>
-                  <div>
-                    <div className="text-[#475569]">Coverage</div>
-                    <div className="font-mono font-semibold tabular-nums text-[#1D4ED8]">
-                      {(previewResult.demandCoveragePct ?? 0).toFixed(1)}%
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#475569]">Demand Gap</div>
-                    <div className="font-mono font-semibold tabular-nums text-[#0F172A]">
-                      {formatNumber(previewResult.waterDemandGapM3 ?? 0, 1)} m³
-                    </div>
+                </div>
+                <div>
+                  <div className="text-[#475569]">Percentage of water needs met</div>
+                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#3A9D5D]">
+                    {previewResult.balance.demandCoveragePct.toFixed(1)}%
                   </div>
                 </div>
               </div>
 
               {previewRecs.length > 0 && (
                 <div className="border-t border-[#BFDBFE] pt-2.5 text-xs text-[#334155]">
-                  <span className="font-semibold text-[#17365D]">Key Recommendation:</span>{' '}
+                  <span className="font-semibold text-[#17365D]">Top Recommendation:</span>{' '}
                   {previewRecs[0].title} — {previewRecs[0].action}
                 </div>
               )}
 
               {savedBuildingId && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-[#93C5FD] px-3 py-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1D4ED8]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#0F8B8D]">
                     <CheckCircle2 className="h-4 w-4 text-[#3A9D5D]" />
-                    Added {buildingName.trim()} ({savedBuildingId}) to Building Explorer!
+                    Saved {buildingName.trim()} ({savedBuildingId}) to Building Explorer!
                   </span>
                   <button
                     type="button"
@@ -452,7 +455,7 @@ export function AddBuildingModal({
                     }}
                     className="font-semibold text-[#17365D] hover:underline cursor-pointer"
                   >
-                    Open in Building Details &amp; Export PDF →
+                    View Building Details &amp; Export PDF →
                   </button>
                 </div>
               )}
@@ -473,7 +476,7 @@ function ModalNumInput({
   label: string;
   value: number;
   step: string;
-  onChange: (raw: string) => void;
+  onChange: (val: number) => void;
 }) {
   return (
     <div>
@@ -482,8 +485,8 @@ function ModalNumInput({
         type="number"
         step={step}
         value={Number.isFinite(value) ? value : ''}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-mono text-xs tabular-nums text-[#0F172A] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+        onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
+        className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-mono text-xs tabular-nums text-[#0F172A] focus:border-[#0F8B8D] focus:bg-white focus:outline-none"
       />
     </div>
   );

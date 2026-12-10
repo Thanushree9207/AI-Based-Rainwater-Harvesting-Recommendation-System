@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Search, Trash2, X } from 'lucide-react';
-import { BuildingRecord, PortfolioFilterState } from '../types/rwh';
+import { formatVolume } from '../services/waterBalance';
+import { BuildingRecord, PortfolioFilterState, VolumeUnit } from '../types/rwh';
 import { downloadRecordsAsCsv, formatNumber } from '../utils/dataLoader';
 
 interface BuildingExplorerProps {
@@ -46,6 +47,7 @@ export function BuildingExplorer({
   const [sortAsc, setSortAsc] = useState<boolean>(false);
   const [pageSize, setPageSize] = useState<number>(25);
   const [page, setPage] = useState<number>(1);
+  const [unit, setUnit] = useState<VolumeUnit>('m3');
 
   const options = useMemo(() => {
     const uniq = (arr: string[]) => Array.from(new Set(arr)).sort();
@@ -84,7 +86,12 @@ export function BuildingExplorer({
       setSortAsc(!sortAsc);
     } else {
       setSortKey(key);
-      setSortAsc(key === 'building_name' || key === 'building_id' || key === 'campus_name' || key === 'building_type');
+      setSortAsc(
+        key === 'building_name' ||
+          key === 'building_id' ||
+          key === 'campus_name' ||
+          key === 'building_type'
+      );
     }
     setPage(1);
   };
@@ -150,7 +157,10 @@ export function BuildingExplorer({
               aria-label="Filter by building type"
               value={filters.buildingTypes[0] ?? ''}
               onChange={(e) => {
-                onFiltersChange({ ...filters, buildingTypes: e.target.value ? [e.target.value] : [] });
+                onFiltersChange({
+                  ...filters,
+                  buildingTypes: e.target.value ? [e.target.value] : [],
+                });
                 setPage(1);
               }}
               className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:outline-none"
@@ -167,7 +177,10 @@ export function BuildingExplorer({
               aria-label="Filter by campus zone"
               value={filters.campusZones[0] ?? ''}
               onChange={(e) => {
-                onFiltersChange({ ...filters, campusZones: e.target.value ? [e.target.value] : [] });
+                onFiltersChange({
+                  ...filters,
+                  campusZones: e.target.value ? [e.target.value] : [],
+                });
                 setPage(1);
               }}
               className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:outline-none"
@@ -184,7 +197,10 @@ export function BuildingExplorer({
               aria-label="Filter by roof condition"
               value={filters.roofConditions[0] ?? ''}
               onChange={(e) => {
-                onFiltersChange({ ...filters, roofConditions: e.target.value ? [e.target.value] : [] });
+                onFiltersChange({
+                  ...filters,
+                  roofConditions: e.target.value ? [e.target.value] : [],
+                });
                 setPage(1);
               }}
               className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A] focus:border-[#0F8B8D] focus:outline-none"
@@ -234,6 +250,26 @@ export function BuildingExplorer({
             <span className="text-xs text-[#64748B] tabular-nums mr-1">
               {formatNumber(sortedRecords.length)} matching buildings
             </span>
+            <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
+              <button
+                type="button"
+                onClick={() => setUnit('litres')}
+                className={`rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
+                  unit === 'litres' ? 'bg-[#1D4ED8] text-white' : 'text-[#475569]'
+                }`}
+              >
+                Litres
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnit('m3')}
+                className={`rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
+                  unit === 'm3' ? 'bg-[#1D4ED8] text-white' : 'text-[#475569]'
+                }`}
+              >
+                m³
+              </button>
+            </div>
             <button
               type="button"
               onClick={onOpenAddBuilding}
@@ -270,14 +306,14 @@ export function BuildingExplorer({
                 <SortableTh label="Building Name" col="building_name" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
                 <SortableTh label="Campus" col="campus_name" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
                 <SortableTh label="Type" col="building_type" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <th className="px-3 py-3 font-semibold">Condition</th>
-                <SortableTh label="Roof (m²)" col="roof_area_m2" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <th className="px-3 py-3 font-semibold">Roof Care</th>
+                <SortableTh label="Rooftop (m²)" col="roof_area_m2" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
                 <SortableTh label="Rain (mm)" col="annual_rainfall_mm" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <SortableTh label="Tank (m³)" col="storage_capacity_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <SortableTh label="Harvest (m³)" col="estimated_annual_harvest_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <SortableTh label="Usable (m³)" col="usable_annual_supply_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <SortableTh label="Gap (m³)" col="water_demand_gap_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
-                <SortableTh label="Coverage" col="demand_coverage_pct" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <SortableTh label="Tank Size" col="storage_capacity_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <SortableTh label="Rainwater/Yr" col="estimated_annual_harvest_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <SortableTh label="Usable Supply" col="usable_annual_supply_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <SortableTh label="Shortfall" col="water_demand_gap_m3" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
+                <SortableTh label="Needs Met" col="demand_coverage_pct" align="right" sortKey={sortKey} sortAsc={sortAsc} onSort={handleSort} />
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
@@ -330,13 +366,17 @@ export function BuildingExplorer({
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatNumber(b.roof_area_m2, 1)}</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatNumber(b.annual_rainfall_mm, 0)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatNumber(b.storage_capacity_m3, 1)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#0F8B8D]">
-                      {formatNumber(b.estimated_annual_harvest_m3, 1)}
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {formatVolume(b.storage_capacity_m3, unit, 1)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatNumber(b.usable_annual_supply_m3, 1)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#0F8B8D]">
+                      {formatVolume(b.estimated_annual_harvest_m3, unit, 1)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {formatVolume(b.usable_annual_supply_m3, unit, 1)}
+                    </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#475569]">
-                      {formatNumber(b.water_demand_gap_m3, 1)}
+                      {formatVolume(b.water_demand_gap_m3, unit, 1)}
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#3A9D5D]">
                       {b.demand_coverage_pct.toFixed(1)}%
@@ -443,7 +483,12 @@ function SortableTh({
     >
       <span className="inline-flex items-center gap-1">
         {label}
-        {active && (sortAsc ? <ArrowUp className="h-3 w-3 text-[#0F8B8D]" /> : <ArrowDown className="h-3 w-3 text-[#0F8B8D]" />)}
+        {active &&
+          (sortAsc ? (
+            <ArrowUp className="h-3 w-3 text-[#0F8B8D]" />
+          ) : (
+            <ArrowDown className="h-3 w-3 text-[#0F8B8D]" />
+          ))}
       </span>
     </th>
   );

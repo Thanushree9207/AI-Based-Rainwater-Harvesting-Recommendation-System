@@ -88,10 +88,10 @@ export function PotentialAnalysis({
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-base font-semibold text-[#17365D]">
-            High vs. Low Harvesting Potential Comparison
+            Highest vs. Lowest Rainwater Collection Comparison
           </h2>
           <p className="text-xs text-[#64748B]">
-            Identify top-performing rooftops and lowest-yielding structures across {formatNumber(records.length)} buildings
+            Spot buildings with the largest rainwater savings and lowest output across {formatNumber(records.length)} buildings
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs">
@@ -115,9 +115,9 @@ export function PotentialAnalysis({
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <div className="mb-3">
             <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[#0F8B8D]">
-              Top {topN} High-Potential Buildings
+              Top {topN} Highest-Yield Buildings
             </h3>
-            <p className="text-xs text-[#64748B]">Click any building to view detailed water balance</p>
+            <p className="text-xs text-[#64748B]">Click any building to view full details and savings</p>
           </div>
           <HorizontalBarList
             color="#0F8B8D"
@@ -125,7 +125,7 @@ export function PotentialAnalysis({
             items={topBuildings.map((b) => ({
               id: b.building_id,
               label: `${b.building_name} (${b.building_id})`,
-              sublabel: `${b.campus_name} · Roof ${formatNumber(b.roof_area_m2, 0)} m² · Rain ${formatNumber(b.annual_rainfall_mm, 0)} mm`,
+              sublabel: `${b.campus_name} · Rooftop ${formatNumber(b.roof_area_m2, 0)} m² · Rain ${formatNumber(b.annual_rainfall_mm, 0)} mm`,
               value: b.estimated_annual_harvest_m3,
             }))}
             onSelect={onInspectBuilding}
@@ -135,9 +135,9 @@ export function PotentialAnalysis({
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <div className="mb-3">
             <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-[#C56B43]">
-              Bottom {topN} Low-Potential Buildings
+              Bottom {topN} Lowest-Yield Buildings
             </h3>
-            <p className="text-xs text-[#64748B]">Smallest annual harvest estimates (compact roofs or lower rainfall)</p>
+            <p className="text-xs text-[#64748B]">Smallest yearly rainwater potential (compact rooftops or lower rainfall)</p>
           </div>
           <HorizontalBarList
             color="#C56B43"
@@ -145,7 +145,7 @@ export function PotentialAnalysis({
             items={lowBuildings.map((b) => ({
               id: b.building_id,
               label: `${b.building_name} (${b.building_id})`,
-              sublabel: `${b.campus_name} · Roof ${formatNumber(b.roof_area_m2, 0)} m² · Rain ${formatNumber(b.annual_rainfall_mm, 0)} mm`,
+              sublabel: `${b.campus_name} · Rooftop ${formatNumber(b.roof_area_m2, 0)} m² · Rain ${formatNumber(b.annual_rainfall_mm, 0)} mm`,
               value: b.estimated_annual_harvest_m3,
             }))}
             onSelect={onInspectBuilding}
@@ -153,30 +153,30 @@ export function PotentialAnalysis({
         </div>
       </div>
 
-      {/* Campus-wise Comparisons: Harvest & Demand Coverage */}
+      {/* Campus-wise Comparisons */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <h3 className="font-display text-base font-semibold text-[#17365D]">
-            Campus-Wise Annual Harvesting Potential
+            Rainwater Collectable per Year by Campus
           </h3>
-          <p className="mb-3 text-xs text-[#64748B]">Total estimated rooftop harvest (m³/year) by campus</p>
+          <p className="mb-3 text-xs text-[#64748B]">Total estimated rooftop rainwater collection (m³/year) per campus</p>
           <VerticalBarChart
             color="#17365D"
             unit="m³/yr"
             data={campusAggregates.map((c) => ({
               label: c.campus_name,
               value: c.totalHarvestM3,
-              sublabel: `${c.buildingCount} buildings · Total roof ${formatNumber(c.totalRoofAreaM2, 0)} m²`,
+              sublabel: `${c.buildingCount} buildings · Total rooftop ${formatNumber(c.totalRoofAreaM2, 0)} m²`,
             }))}
           />
         </div>
 
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <h3 className="font-display text-base font-semibold text-[#17365D]">
-            Campus-Wise Mean Building Demand Coverage
+            Average Percentage of Water Needs Met by Campus
           </h3>
           <p className="mb-3 text-xs text-[#64748B]">
-            Mean building-level coverage (%) alongside aggregate coverage in hover details
+            Average share of non-drinking water needs covered (%) by campus
           </p>
           <VerticalBarChart
             color="#3A9D5D"
@@ -187,7 +187,7 @@ export function PotentialAnalysis({
               .map((c) => ({
                 label: c.campus_name,
                 value: c.meanCoveragePct,
-                sublabel: `Aggregate coverage: ${c.aggregateCoveragePct.toFixed(1)}%`,
+                sublabel: `Overall campus coverage: ${c.aggregateCoveragePct.toFixed(1)}%`,
               }))}
           />
         </div>
@@ -197,20 +197,20 @@ export function PotentialAnalysis({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <h3 className="font-display text-base font-semibold text-[#17365D]">
-            Annual Rainfall Distribution by Campus (mm)
+            Yearly Rainfall Range by Campus (mm)
           </h3>
           <p className="mb-3 text-xs text-[#64748B]">
-            Min, Q25, Median, Q75, and Max annual rainfall spread across campuses
+            Minimum, typical, and peak yearly rainfall across campuses
           </p>
           <CampusBoxPlotChart data={campusRainfallBoxes} />
         </div>
 
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
           <h3 className="font-display text-base font-semibold text-[#17365D]">
-            Roof Area vs. Estimated Annual Harvesting Potential
+            Rooftop Size vs. Yearly Rainwater Collection
           </h3>
           <p className="mb-2 text-xs text-[#64748B]">
-            All {formatNumber(records.length)} buildings plotted by roof catchment area and annual harvest
+            All {formatNumber(records.length)} buildings plotted by rooftop size and yearly rainwater potential
           </p>
           <ScatterPlotChart points={scatterPoints} onSelectBuilding={onInspectBuilding} />
         </div>
@@ -220,7 +220,7 @@ export function PotentialAnalysis({
       <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
         <div className="border-b border-[#E2E8F0] px-5 py-4">
           <h3 className="font-display text-base font-semibold text-[#17365D]">
-            Campus-Wise Quantitative Comparison Table
+            Campus-by-Campus Water Comparison
           </h3>
         </div>
         <div className="overflow-x-auto">
@@ -229,12 +229,12 @@ export function PotentialAnalysis({
               <tr>
                 <th className="px-4 py-3 font-semibold">Campus</th>
                 <th className="px-4 py-3 font-semibold text-right">Buildings</th>
-                <th className="px-4 py-3 font-semibold text-right">Total Roof (m²)</th>
-                <th className="px-4 py-3 font-semibold text-right">Avg Rain (mm)</th>
-                <th className="px-4 py-3 font-semibold text-right">Total Harvest (m³)</th>
+                <th className="px-4 py-3 font-semibold text-right">Total Rooftop (m²)</th>
+                <th className="px-4 py-3 font-semibold text-right">Avg Yearly Rain (mm)</th>
+                <th className="px-4 py-3 font-semibold text-right">Rainwater/Yr (m³)</th>
                 <th className="px-4 py-3 font-semibold text-right">Usable Supply (m³)</th>
-                <th className="px-4 py-3 font-semibold text-right">Aggregate Cov.</th>
-                <th className="px-4 py-3 font-semibold text-right">Mean Bldg Cov.</th>
+                <th className="px-4 py-3 font-semibold text-right">Total Needs Met</th>
+                <th className="px-4 py-3 font-semibold text-right">Avg Bldg Needs Met</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
