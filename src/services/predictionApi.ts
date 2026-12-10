@@ -1,8 +1,8 @@
 import {
-  getRandomForestMetrics,
-  isRandomForestReady,
-  predictWithRandomForest,
-} from '../ml/randomForest';
+  getGradientBoostingMetrics,
+  isGradientBoostingReady,
+  predictWithGradientBoosting,
+} from '../ml/gradientBoosting';
 import {
   BackendHealthResponse,
   BackendPredictRequest,
@@ -103,22 +103,22 @@ export async function fetchBackendHealth(): Promise<BackendHealthResponse> {
         return body as unknown as BackendHealthResponse;
       }
     } catch {
-      // Fall through to in-app Random Forest status
+      // Fall through to in-app Gradient Boosting status
     }
   }
 
   return {
-    status: isRandomForestReady() ? 'ok' : 'model_unavailable',
-    model_loaded: isRandomForestReady(),
-    model_name: isRandomForestReady() ? 'RandomForestRegressor (Dataset-Trained)' : null,
+    status: isGradientBoostingReady() ? 'ok' : 'model_unavailable',
+    model_loaded: isGradientBoostingReady(),
+    model_name: isGradientBoostingReady() ? 'GradientBoostingRegressor (Dataset-Trained)' : null,
     model_error: null,
-    artifact_file: 'building_dataset.csv (RandomForestRegressor)',
+    artifact_file: 'building_dataset.csv (GradientBoostingRegressor)',
     expected_features: MODEL_FEATURE_ORDER,
     target: 'estimated_annual_harvest_m3',
-    execution_mode: 'in_app_random_forest',
+    execution_mode: 'in_app_gradient_boosting',
     artifacts_available: {
-      best_rwh_model: false,
-      random_forest_rwh_model: isRandomForestReady(),
+      best_rwh_model: isGradientBoostingReady(),
+      random_forest_rwh_model: false,
       model_comparison_results: false,
       best_model_test_predictions: false,
     },
@@ -148,7 +148,7 @@ export async function requestMlPrediction(
     }
   }
 
-  // Prefer live Python FastAPI backend if explicitly connected & ready
+  // Prefer live external Python backend if explicitly connected & ready
   const remoteReady = await isRemotePythonModelReady();
   if (remoteReady) {
     const base = getApiBase();
@@ -176,8 +176,8 @@ export async function requestMlPrediction(
     }
   }
 
-  // Run trained in-app Random Forest model trained directly on the 1,800-row dataset
-  if (!isRandomForestReady()) {
+  // Run trained in-app Gradient Boosting model trained directly on the 1,800-row dataset
+  if (!isGradientBoostingReady()) {
     throw new PredictionApiError(
       'Prediction model is still initializing. Please try again in a moment.',
       503,
@@ -185,11 +185,11 @@ export async function requestMlPrediction(
     );
   }
 
-  const predicted = predictWithRandomForest(orderedPayload);
+  const predicted = predictWithGradientBoosting(orderedPayload);
   return {
     predicted_annual_harvest_m3: predicted,
     target: 'estimated_annual_harvest_m3',
-    model_name: 'RandomForestRegressor',
+    model_name: 'GradientBoostingRegressor',
     artifact_file: 'building_dataset.csv (80:20 split)',
     features_used: MODEL_FEATURE_ORDER,
     input_values: orderedPayload,
@@ -207,21 +207,22 @@ export async function fetchModelInfo(): Promise<ModelInfoResponse> {
         return body as unknown as ModelInfoResponse;
       }
     } catch {
-      // Fall back to in-app Random Forest info
+      // Fall back to in-app Gradient Boosting info
     }
   }
 
-  const metrics = getRandomForestMetrics();
+  const metrics = getGradientBoostingMetrics();
   return {
-    model_loaded: isRandomForestReady(),
-    model_name: 'RandomForestRegressor',
+    model_loaded: isGradientBoostingReady(),
+    model_name: 'GradientBoostingRegressor',
     model_error: null,
-    artifact_file: 'building_dataset.csv (In-App Random Forest)',
+    artifact_file: 'building_dataset.csv (In-App Gradient Boosting)',
     expected_features: MODEL_FEATURE_ORDER,
     model_feature_names_in: MODEL_FEATURE_ORDER,
     model_parameters: metrics
       ? {
           n_estimators: metrics.nEstimators,
+          learning_rate: metrics.learningRate,
           max_depth: metrics.maxDepth,
           training_rows: metrics.trainingRows,
           test_rows: metrics.testRows,

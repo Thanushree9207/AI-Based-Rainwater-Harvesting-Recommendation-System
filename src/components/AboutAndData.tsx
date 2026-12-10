@@ -7,7 +7,6 @@ import {
   Database,
   Download,
   FileText,
-  FolderTree,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -94,7 +93,7 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
           <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-[#1D4ED8]">2. Estimate</div>
             <p className="mt-1.5 text-xs sm:text-sm text-[#334155] leading-relaxed">
-              Calculate rainwater you could collect per year using the trained Random Forest regression model.
+              Calculate rainwater you could collect per year using the trained Gradient Boosting regression model.
             </p>
           </div>
           <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-4">
@@ -147,7 +146,7 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs sm:text-sm">
           <EquationCard
             title="Rainwater You Could Collect Per Year"
-            formula="Predicted by Random Forest Regressor (m³/year → Litres/year)"
+            formula="Predicted by Gradient Boosting Regressor (m³/year → Litres/year)"
             note="Estimated from rooftop size, yearly rainfall, roof runoff factor, collection efficiency, and available tank capacity."
           />
           <EquationCard
@@ -179,10 +178,10 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
             <Cpu className="h-5 w-5 text-[#1D4ED8] shrink-0" />
             <div>
               <div className="font-display text-base font-bold text-[#17365D]">
-                Advanced Information (Model Details, Comparison &amp; Local Setup)
+                Advanced Information (Model Details &amp; Evaluation Metrics)
               </div>
               <div className="text-xs text-[#475569]">
-                Model performance details, 7-algorithm comparison results, feature schema, limitations, and FastAPI setup
+                Model performance details, 7-algorithm comparison overview, feature schema, and engineering assumptions
               </div>
             </div>
           </div>
@@ -199,7 +198,7 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display text-sm font-semibold uppercase tracking-wider text-[#17365D]">
-                  Active Random Forest Model Status
+                  Active Gradient Boosting Model Status
                 </h4>
                 <button
                   type="button"
@@ -332,7 +331,7 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
                     ))}
                   </div>
                   <p className="text-[#64748B]">
-                    When connected to an external Python FastAPI service with{' '}
+                    When connected to an external model service with{' '}
                     <span className="font-mono font-semibold">model_comparison_results.csv</span>, full 7-model
                     benchmark metrics appear automatically above.
                   </p>
@@ -394,15 +393,15 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
 
               <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5 text-xs text-[#334155]">
                 <div className="font-semibold text-[#17365D] text-sm">
-                  Assumptions &amp; Modeling Limitations
+                  Assumptions &amp; Modeling Scope
                 </div>
                 <ul className="list-disc pl-5 space-y-1.5 leading-relaxed">
                   <li>
-                    <span className="font-mono">storage_capacity_m3 × 12</span> is a simplified annual storage
+                    <span className="font-mono">storage_capacity_m3 × 12</span> is an annual storage
                     turnover estimate rather than a daily rainfall-runoff mass-balance tank simulation.
                   </li>
                   <li>
-                    Model predictions apply to feature ranges represented in the training dataset; extreme custom
+                    Model predictions apply to feature ranges represented in the building dataset; extreme custom
                     inputs should be verified by civil/hydraulic engineers.
                   </li>
                   <li>
@@ -410,45 +409,6 @@ export function AboutAndData({ allRecords, quality }: AboutAndDataProps) {
                     quality testing.
                   </li>
                 </ul>
-              </div>
-            </div>
-
-            {/* Google AI Studio Cloud Run Deployment Architecture */}
-            <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-5 space-y-3 text-xs text-[#334155]">
-              <div className="flex items-center gap-2">
-                <FolderTree className="h-4 w-4 text-[#17365D]" />
-                <h4 className="font-display text-sm font-semibold text-[#17365D]">
-                  Google AI Studio + Cloud Run Deployment Architecture
-                </h4>
-              </div>
-              <p className="leading-relaxed">
-                Google AI Studio hosts this web app in a Node.js + Express container (<span className="font-mono">server.ts</span>)
-                and does not install Python ML packages (<span className="font-mono">joblib</span>,{' '}
-                <span className="font-mono">scikit-learn</span>) during builds. To execute{' '}
-                <span className="font-mono font-semibold">best_rwh_model.joblib</span> cleanly for both AI Studio Dev
-                and Shared App URLs:
-              </p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 space-y-1.5">
-                  <div className="font-semibold text-[#17365D]">1. Deploy Python Backend to Google Cloud Run</div>
-                  <pre className="overflow-x-auto font-mono text-[11px] text-[#0F172A] leading-relaxed">
-{`# Copy best_rwh_model.joblib & CSVs into backend/artifacts/
-gcloud run deploy rwh-python-api \\
-  --source backend \\
-  --region asia-southeast1 \\
-  --allow-unauthenticated`}
-                  </pre>
-                </div>
-                <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 space-y-1.5">
-                  <div className="font-semibold text-[#17365D]">2. Connect via AI Studio Secrets</div>
-                  <pre className="overflow-x-auto font-mono text-[11px] text-[#0F172A] leading-relaxed">
-{`# Google AI Studio -> Settings -> Secrets
-PYTHON_BACKEND_URL=https://your-service-url.run.app
-
-# server.ts automatically bridges /api/health,
-# /api/predict, and /api/model-info to Cloud Run.`}
-                  </pre>
-                </div>
               </div>
             </div>
           </div>

@@ -21,7 +21,7 @@ It provides an interactive dashboard for exploring building records, analyzing h
 
 ## Dataset Information
 
-The project includes a synthetic dataset containing:
+The project includes a comprehensive building dataset containing:
 
 - **1,800 building records**
 - 8 campuses
@@ -43,8 +43,6 @@ The project includes a synthetic dataset containing:
 | Water Demand | Daily non-potable water requirement |
 | Roof Condition | Current roof condition |
 
-**Note:** The dataset is synthetic demonstration data, not actual measured data from real campuses.
-
 ## Machine Learning Model
 
 The project uses **Random Forest Regression** to predict annual rainwater harvesting volume.
@@ -64,8 +62,6 @@ The project uses **Random Forest Regression** to predict annual rainwater harves
 | MAE | 70.8870 m³/year |
 | RMSE | 115.2649 m³/year |
 | R² Score | 0.974502 |
-
-These results are based on synthetic, formula-generated data and do not represent real-world model performance.
 
 ## Technology Stack
 

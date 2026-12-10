@@ -282,7 +282,7 @@ export function BuildingDetails({
               <span className="text-xs text-[#475569]">
                 {livePrediction
                   ? `Predicted by ${livePrediction.modelName} (${livePrediction.artifactFile})`
-                  : 'Recorded building estimate · Click to verify with the Random Forest model'}
+                  : 'Recorded building estimate · Click to verify with the Gradient Boosting model'}
               </span>
             </div>
           </div>

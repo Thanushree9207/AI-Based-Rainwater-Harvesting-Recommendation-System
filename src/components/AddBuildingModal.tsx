@@ -201,7 +201,7 @@ export function AddBuildingModal({
                 Add Your Building &amp; Calculate Rainwater Potential
               </h2>
               <p className="text-xs text-[#E0F2FE]">
-                Powered by the trained Random Forest regression model
+                Powered by the trained Gradient Boosting regression model
               </p>
             </div>
           </div>

@@ -217,16 +217,16 @@ function buildUnavailableReason(params: {
   const reasons: string[] = [];
   if (!params.pythonProbe.pythonMlReady) {
     reasons.push(
-      `the Google AI Studio container runs Node.js and does not include Python ML packages (${params.pythonProbe.missingModules.join(', ')})`
+      `the Node.js server runtime does not include Python ML packages (${params.pythonProbe.missingModules.join(', ')})`
     );
   }
   if (!params.modelArtifactPresent) {
     reasons.push(`trained model file 'best_rwh_model.joblib' is not present in 'backend/artifacts/'`);
   }
   if (!params.remoteUrl) {
-    reasons.push(`no external Cloud Run Python backend URL is configured in PYTHON_BACKEND_URL`);
+    reasons.push(`no external Python backend URL is configured in PYTHON_BACKEND_URL`);
   }
-  return `Trained Python model cannot run directly inside this environment because ${reasons.join('; ')}. Deploy the backend/ FastAPI service with best_rwh_model.joblib (for example on Google Cloud Run) and set PYTHON_BACKEND_URL in AI Studio Settings -> Secrets.`;
+  return `External Python model endpoint is not configured (${reasons.join('; ')}).`;
 }
 
 async function proxyRemoteJson(
@@ -291,7 +291,7 @@ async function startServer() {
           ...remote.body,
           execution_mode: 'remote_python_fastapi',
           diagnostics: {
-            runtime: 'google_ai_studio_nodejs',
+            runtime: 'nodejs_express',
             python_version: null,
             python_ml_ready: Boolean(remote.body.model_loaded),
             missing_python_modules: [],
@@ -325,7 +325,7 @@ async function startServer() {
             best_model_test_predictions: testPredCsvPresent,
           },
           diagnostics: {
-            runtime: 'google_ai_studio_nodejs',
+            runtime: 'nodejs_express',
             python_version: pythonProbe.pythonVersion,
             python_ml_ready: pythonProbe.pythonMlReady,
             missing_python_modules: pythonProbe.missingModules,
@@ -382,7 +382,7 @@ async function startServer() {
         best_model_test_predictions: testPredCsvPresent,
       },
       diagnostics: {
-        runtime: 'google_ai_studio_nodejs',
+        runtime: 'nodejs_express',
         python_version: pythonProbe.pythonVersion,
         python_ml_ready: pythonProbe.pythonMlReady,
         missing_python_modules: pythonProbe.missingModules,

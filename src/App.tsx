@@ -20,7 +20,7 @@ import { MLPrediction } from './components/MLPrediction';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { PotentialAnalysis } from './components/PotentialAnalysis';
 import { RecommendationSystem } from './components/RecommendationSystem';
-import { initRandomForestModel } from './ml/randomForest';
+import { initGradientBoostingModel } from './ml/gradientBoosting';
 import {
   BuildingRecord,
   DatasetQualityReport,
@@ -128,7 +128,7 @@ export default function App() {
     loadBuildingDataset()
       .then(({ records: loaded, quality: q }) => {
         if (!active) return;
-        initRandomForestModel(loaded);
+        initGradientBoostingModel(loaded);
         setBaseRecords(loaded);
         setQuality(q);
         if (loaded.length > 0) {
