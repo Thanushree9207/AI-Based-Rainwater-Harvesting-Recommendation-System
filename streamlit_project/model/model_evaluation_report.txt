@@ -1,0 +1,45 @@
+RAINWATER HARVESTING INTELLIGENCE SYSTEM
+MODEL EVALUATION REPORT
+Generated: 08 December 2026
+
+DATASET
+- Records: 1,800
+- Fictional campuses: 8
+- Building categories: 12
+- Synthetic demonstration data only.
+- Training rows: 1,440
+- Test rows: 360
+- Split: 80:20, random_state=42
+
+MODEL
+- Algorithm: RandomForestRegressor
+- n_estimators: 400
+- max_depth: 16
+- min_samples_leaf: 1
+- random_state: 42
+- Target: estimated_annual_harvest_m3
+- Features: roof_area_m2, annual_rainfall_mm, runoff_coefficient, collection_efficiency, storage_capacity_m3
+
+HELD-OUT TEST METRICS
+- MAE: 70.8870 m³/year
+- RMSE: 115.2649 m³/year
+- R²: 0.974502
+
+SAMPLE PREDICTIONS
+ roof_area_m2  annual_rainfall_mm  runoff_coefficient  collection_efficiency  storage_capacity_m3  predicted_annual_harvest_m3
+         1200                 950                0.82                   0.88                   60                       841.44
+         2800                1050                0.86                   0.91                  150                      2159.71
+          650                 820                0.78                   0.80                   25                       327.98
+         1850                1180                0.87                   0.89                  110                      1638.79
+          950                1420                0.91                   0.92                   75                      1010.00
+
+LIMITATIONS
+The target is generated from a mathematical formula using synthetic inputs. These metrics evaluate approximation of synthetic formula-generated values, not real-world rainfall or collection performance. Field validation and measured local data are required.
+
+WATER-BALANCE ASSUMPTIONS
+Annual harvest = roof area × annual rainfall × runoff coefficient × collection efficiency ÷ 1000.
+Annual demand = daily non-potable demand × 365.
+Usable supply = min(annual harvest, storage capacity × 12).
+Storage capacity × 12 is a simplified illustrative annual turnover proxy, not a detailed tank simulation.
+Water-demand gap = max(annual demand − usable supply, 0).
+Demand coverage = usable supply ÷ annual demand × 100 (not capped at 100%).

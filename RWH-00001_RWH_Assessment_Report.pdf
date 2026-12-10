@@ -1,0 +1,773 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 9713
+>>
+stream
+0.200025 w
+0 G
+0.09 0.21 0.36 rg
+0. 841.8899999999999864 595.2799999999999727 -84. re
+f
+0.11 0.31 0.85 rg
+0. 761.8899999999999864 595.2799999999999727 -4. re
+f
+BT
+/F2 15 Tf
+17.25 TL
+1. g
+42. 807.8899999999999864 Td
+(AI-Based Rainwater Harvesting Recommendation System) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.859 0.918 0.996 rg
+42. 787.8899999999999864 Td
+(Building Technical Assessment Report  |  RWH-00001 — Main Academic Block) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.859 0.918 0.996 rg
+42. 772.8899999999999864 Td
+(Generated: Dec 8, 2026) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0.09 0.212 0.365 rg
+42. 731.8899999999999864 Td
+(1. Building Profile & Catchment Parameters) Tj
+ET
+0.8 0.84 0.88 RG
+42. 723.8899999999999864 m
+553.2799999999999727 723.8899999999999864 l
+S
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 705.8899999999999864 Td
+(Building ID:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 705.8899999999999864 Td
+(RWH-00001) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 705.8899999999999864 Td
+(Building Name:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 705.8899999999999864 Td
+(Main Academic Block) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 688.8899999999999864 Td
+(Campus:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 688.8899999999999864 Td
+(Aster Institute of Technology) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 688.8899999999999864 Td
+(Campus Zone:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 688.8899999999999864 Td
+(Academic Core) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 671.8899999999999864 Td
+(Building Type:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 671.8899999999999864 Td
+(Academic Block) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 671.8899999999999864 Td
+(Roof Condition:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 671.8899999999999864 Td
+(Good) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 654.8899999999999864 Td
+(Occupancy:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 654.8899999999999864 Td
+(831 persons) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 654.8899999999999864 Td
+(Daily Non-Potable Demand:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 654.8899999999999864 Td
+(23.40 m³/day) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 637.8899999999999864 Td
+(Roof Area:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 637.8899999999999864 Td
+(1,157.6 m²) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 637.8899999999999864 Td
+(Annual Rainfall:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 637.8899999999999864 Td
+(1,070.9 mm/yr) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 620.8899999999999864 Td
+(Runoff Coefficient:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 620.8899999999999864 Td
+(0.869) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 620.8899999999999864 Td
+(Collection Efficiency:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 620.8899999999999864 Td
+(0.749) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+42. 603.8899999999999864 Td
+(Storage Tank Capacity:) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+150. 603.8899999999999864 Td
+(33.4 m³) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0.392 0.455 0.545 rg
+307.8655999999999722 603.8899999999999864 Td
+(Annual Turnover Limit \(12x\):) Tj
+ET
+BT
+/F2 9.5 Tf
+10.9249999999999989 TL
+0.059 0.09 0.165 rg
+433.8655999999999722 603.8899999999999864 Td
+(400.6 m³/yr) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0.09 0.212 0.365 rg
+42. 576.8899999999999864 Td
+(2. Random Forest Model Prediction & Water-Balance Summary) Tj
+ET
+0.8 0.84 0.88 RG
+42. 568.8899999999999864 m
+553.2799999999999727 568.8899999999999864 l
+S
+0.94 0.96 1. rg
+0.58 0.77 0.99 RG
+48. 552.8899999999999864 m
+547.2799999999999727 552.8899999999999864 l
+550.5937084989847108 552.8899999999999864 553.2799999999999727 550.2037084989847244 553.2799999999999727 546.8899999999999864 c
+553.2799999999999727 492.8899999999999864 l
+553.2799999999999727 489.5762915010152483 549.9662915010152346 486.8899999999999864 547.2799999999999727 486.8899999999999864 c
+48. 486.8899999999999864 l
+44.6862915010152406 486.8899999999999864 42. 490.2037084989847244 42. 492.8899999999999864 c
+42. 546.8899999999999864 l
+42. 550.2037084989847244 45.3137084989847594 552.8899999999999864 48. 552.8899999999999864 c
+h
+B
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.114 0.306 0.847 rg
+56. 534.8899999999999864 Td
+(RANDOM FOREST PREDICTED HARVEST) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.114 0.306 0.847 rg
+226.060799999999972 534.8899999999999864 Td
+(DATASET FORMULA HARVEST) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.114 0.306 0.847 rg
+399.8959999999999582 534.8899999999999864 Td
+(USABLE ANNUAL SUPPLY) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.09 0.212 0.365 rg
+56. 512.8899999999999864 Td
+(790.05 m³/yr) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.09 0.212 0.365 rg
+226.060799999999972 512.8899999999999864 Td
+(806.88 m³/yr) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.09 0.212 0.365 rg
+399.8959999999999582 512.8899999999999864 Td
+(400.56 m³/yr) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+56. 496.8899999999999864 Td
+(Ensemble SD: ±60.8 m³/yr  |  Delta vs. formula: -16.83 m³/yr) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.09 0.212 0.365 rg
+42. 468.8899999999999864 Td
+(Estimated Annual Harvesting Potential) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+50. 456.8899999999999864 Td
+(1,157.6 × 1,070.9 × 0.869 × 0.749 ÷ 1,000 = 806.88 m³/year) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.09 0.212 0.365 rg
+42. 441.8899999999999864 Td
+(Estimated Annual Non-Potable Demand) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+50. 429.8899999999999864 Td
+(23.397 m³/day × 365 = 8,539.90 m³/year) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.09 0.212 0.365 rg
+42. 414.8899999999999864 Td
+(Usable Annual Supply \(12x Turnover\)) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+50. 402.8899999999999864 Td
+(min\(806.88, 33.38 × 12\) = 400.56 m³/year) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.09 0.212 0.365 rg
+42. 387.8899999999999864 Td
+(Water-Demand Gap) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+50. 375.8899999999999864 Td
+(max\(8,539.90 - 400.56, 0\) = 8,139.34 m³/year) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.09 0.212 0.365 rg
+42. 360.8899999999999864 Td
+(Demand Coverage Percentage) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.278 0.333 0.412 rg
+50. 348.8899999999999864 Td
+(400.56 ÷ 8,539.90 × 100 = 4.69%) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0.09 0.212 0.365 rg
+42. 325.8899999999999864 Td
+(3. Engineering Recommendation Summary) Tj
+ET
+0.8 0.84 0.88 RG
+42. 317.8899999999999864 m
+553.2799999999999727 317.8899999999999864 l
+S
+BT
+/F2 10 Tf
+11.5 TL
+0.09 0.212 0.365 rg
+42. 301.8899999999999864 Td
+(1. Catchment-Area Constraint) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.114 0.306 0.847 rg
+394.6699999999999591 301.8899999999999864 Td
+([Medium Priority · Catchment Potential]) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.2 0.255 0.333 rg
+52. 287.8899999999999864 Td
+(Roof area \(1,157.6 m²\) is below the dataset median \(1,425 m²\), naturally bounding total) Tj
+T* (collectible volume \(806.9 m³/year\).) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.059 0.463 0.431 rg
+52. 260.8899999999999864 Td
+(Recommended Action: Consider linking adjacent small rooftops into a shared cistern) Tj
+T* (rather than deploying an isolated large tank.) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0.09 0.212 0.365 rg
+42. 226.8899999999999864 Td
+(2. Review Storage Capacity \(Storage-Constrained\)) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.114 0.306 0.847 rg
+430.7949999999999591 226.8899999999999864 Td
+([High Priority · Storage Sizing]) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.2 0.255 0.333 rg
+52. 212.8899999999999864 Td
+(Predicted harvest \(806.9 m³/year\) exceeds the 12× annual tank turnover proxy \(33.4 × 12 = 400.6 m³/year\) by 406.3 m³/year.) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.059 0.463 0.431 rg
+52. 197.8899999999999864 Td
+(Recommended Action: Evaluate increasing storage toward ~67.2 m³ \(or run a daily rainfall-drawdown tank simulation\) to) Tj
+T* (reduce monsoon spill losses.) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0.09 0.212 0.365 rg
+42. 163.8899999999999864 Td
+(3. Low Demand Coverage — Conservation & Supplementary Supply Needed) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.114 0.306 0.847 rg
+391.2699999999999818 163.8899999999999864 Td
+([High Priority · Demand & Conservation]) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.2 0.255 0.333 rg
+52. 149.8899999999999864 Td
+(Usable supply \(400.6 m³/year\) covers only 4.7% of annual non-potable demand \(8,539.9 m³/year\), leaving a 8,139.3 m³/year) Tj
+T* (deficit.) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.059 0.463 0.431 rg
+52. 122.8899999999999864 Td
+(Recommended Action: Pair rainwater harvesting with low-flow flushing fixtures, greywater recycling, and increased tank) Tj
+T* (capacity if harvest exceeds turnover.) Tj
+ET
+BT
+/F1 8 Tf
+9.1999999999999993 TL
+0.58 0.639 0.722 rg
+42. 22. Td
+(AI-Based Rainwater Harvesting Recommendation System · RWH-00001 · Page 1 of 2) Tj
+ET
+endstream
+endobj
+5 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 959
+>>
+stream
+0.200025 w
+0.8 0.84 0.88 RG
+BT
+/F2 10 Tf
+11.5 TL
+0.09 0.212 0.365 rg
+42. 795.8899999999999864 Td
+(4. Limiting Input Factors Identified) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.114 0.306 0.847 rg
+410.4800000000000182 795.8899999999999864 Td
+([Medium Priority · Limiting Factors]) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.2 0.255 0.333 rg
+52. 781.8899999999999864 Td
+(Annual harvest \(806.9 m³/year\) is held back primarily by below-median roof area \(1,158 m²\), below-median rainfall \(1,071) Tj
+T* (mm\), low collection efficiency \(0.75\).) Tj
+ET
+BT
+/F2 8.5 Tf
+9.7749999999999986 TL
+0.059 0.463 0.431 rg
+52. 754.8899999999999864 Td
+(Recommended Action: Target controllable hydraulic losses first—resurface porous roof membranes, clear clogged gutters,) Tj
+T* (and upgrade conveyance screening.) Tj
+ET
+BT
+/F1 8 Tf
+9.1999999999999993 TL
+0.58 0.639 0.722 rg
+42. 22. Td
+(AI-Based Rainwater Harvesting Recommendation System · RWH-00001 · Page 2 of 2) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R 5 0 R ]
+/Count 2
+>>
+endobj
+7 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+19 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+20 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 7 0 R
+/F2 8 0 R
+/F3 9 0 R
+/F4 10 0 R
+/F5 11 0 R
+/F6 12 0 R
+/F7 13 0 R
+/F8 14 0 R
+/F9 15 0 R
+/F10 16 0 R
+/F11 17 0 R
+/F12 18 0 R
+/F13 19 0 R
+/F14 20 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+21 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261208102752-00'00')
+>>
+endobj
+22 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 23
+0000000000 65535 f 
+0000011064 00000 n 
+0000012889 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000009917 00000 n 
+0000010054 00000 n 
+0000011127 00000 n 
+0000011252 00000 n 
+0000011382 00000 n 
+0000011515 00000 n 
+0000011653 00000 n 
+0000011777 00000 n 
+0000011906 00000 n 
+0000012038 00000 n 
+0000012174 00000 n 
+0000012302 00000 n 
+0000012429 00000 n 
+0000012558 00000 n 
+0000012691 00000 n 
+0000012793 00000 n 
+0000013139 00000 n 
+0000013225 00000 n 
+trailer
+<<
+/Size 23
+/Root 22 0 R
+/Info 21 0 R
+/ID [ <5C880F50F1BA31B5C49F6C76FEC727DA> <5C880F50F1BA31B5C49F6C76FEC727DA> ]
+>>
+startxref
+13329
+%%EOF

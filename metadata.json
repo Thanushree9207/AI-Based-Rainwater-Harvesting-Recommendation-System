@@ -1,0 +1,6 @@
+{
+  "name": "AI-Based Rainwater Harvesting Recommendation System",
+  "description": "Engineering analytics dashboard, Random Forest harvesting predictor, and building-level recommendation system for institutional rainwater harvesting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

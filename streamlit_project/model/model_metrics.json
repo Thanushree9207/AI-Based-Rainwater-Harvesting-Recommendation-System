@@ -1,0 +1,29 @@
+{
+  "dataset_records": 1800,
+  "fictional_campuses": 8,
+  "building_categories": 12,
+  "training_rows": 1440,
+  "test_rows": 360,
+  "split_ratio": "80:20",
+  "random_state": 42,
+  "algorithm": "RandomForestRegressor",
+  "hyperparameters": {
+    "n_estimators": 400,
+    "max_depth": 16,
+    "min_samples_leaf": 1,
+    "random_state": 42
+  },
+  "target": "estimated_annual_harvest_m3",
+  "features": [
+    "roof_area_m2",
+    "annual_rainfall_mm",
+    "runoff_coefficient",
+    "collection_efficiency",
+    "storage_capacity_m3"
+  ],
+  "mae_m3_year": 70.887,
+  "rmse_m3_year": 115.2649,
+  "r2": 0.974502,
+  "synthetic_data_only": true,
+  "generated_date": "08 December 2026"
+}
